@@ -79,7 +79,7 @@ class ItFormsTestCase(XMLTestCase):
 <h4> Varianti</h4>
 <ul><li>comperare</li></ul>
 </section></section>""",
-                    "zim_pages": ["Appendice:Coniugazioni/Italiano/comprare"],
+                    "conj_pages": ["Appendice:Coniugazioni/Italiano/comprare"],
                 }
             ],
         )

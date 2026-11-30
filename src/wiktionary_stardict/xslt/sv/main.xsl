@@ -14,6 +14,10 @@
 
   <xsl:variable
       name="title" select="html/head/title/text()" as="xs:string"/>
+  <xsl:variable
+      name="page-id"
+      select="(html/head/meta[@property = 'mw:pageId']/@content, 0)[1]"
+      as="xs:integer"/>
 
   <!-- https://sv.wiktionary.org/wiki/Wiktionary:Stilguide -->
   <xsl:template match="/">

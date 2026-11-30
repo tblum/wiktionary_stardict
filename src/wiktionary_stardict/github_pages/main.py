@@ -21,7 +21,6 @@ def convert_release_data(tag: str):
             gloss_code = json_path.stem
             gloss_name = EDITIONS[gloss_code]["lang"]
             for dict_info in data:
-                filename = dict_info["filename"].replace(" ", ".")
                 lemma_name = (
                     dict_info["bookname"]
                     .removeprefix(EDITIONS[gloss_code]["wiki_name"])
@@ -31,7 +30,7 @@ def convert_release_data(tag: str):
                 assets[gloss_name].append(
                     {
                         "name": lemma_name,
-                        "url": f"https://github.com/xxyzz/wiktionary_stardict/releases/download/{tag}/{filename}",
+                        "url": f"https://huggingface.co/buckets/xxyzz/wiktionary_stardict/resolve/stardict/{tag}/{gloss_code}/{dict_info['filename']}?download=true",
                         "entries": dict_info["wordcount"],
                         "size": convert_size(dict_info["filesize"]),
                         "bytes": dict_info["filesize"],
@@ -91,6 +90,7 @@ def create_github_pages(args):
     from saxonche import PySaxonProcessor
 
     from ..main import config_proc
+    from ..snapshot import update_hf_bucket_latest_folder
     from .statistics import create_statistics
 
     proc = PySaxonProcessor(license=False)
@@ -120,3 +120,4 @@ def create_github_pages(args):
         doc = proc.parse_xml(xml_text="<root/>")
         f.write(executable.transform_to_string(xdm_node=doc))
     create_statistics(args.tag)
+    update_hf_bucket_latest_folder(args.tag)

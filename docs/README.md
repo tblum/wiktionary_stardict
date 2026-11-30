@@ -46,6 +46,7 @@ New template starts from the [main.xsl](https://github.com/xxyzz/wiktionary_star
 ```json
 {
   "lang": "English",
+  "page_id": 0,
   "forms": ["booked"],
   "def": '<section class="mw-parser-output" dir="ltr" lang="en"></section>'
   "images": [],
@@ -87,7 +88,7 @@ Add CSS file to the [src/wiktionary_stardict/css](https://github.com/xxyzz/wikti
 StarDict files will be created inside the "build" folder.
 
 ```console
-uv run dict build en --page="book" --page="books"
+uv run dict build en 20261215 --page="book" --page="books"
 ```
 
 ## More documentations

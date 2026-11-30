@@ -27,7 +27,7 @@ class NlFormsTestCase(XMLTestCase):
             [
                 {
                     "forms": ["angstfrei", "am angstfreiesten", "am angstfreisten"],
-                    "zim_pages": ["angstfrei/verbuiging"],
+                    "conj_pages": ["angstfrei/verbuiging"],
                 }
             ],
         )

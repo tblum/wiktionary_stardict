@@ -14,6 +14,10 @@
   <xsl:include href="pos.xsl"/>
 
   <xsl:variable name="title" select="html/head/title/text()" as="xs:string"/>
+  <xsl:variable
+      name="page-id"
+      select="(html/head/meta[@property = 'mw:pageId']/@content, 0)[1]"
+      as="xs:integer"/>
 
   <!-- https://it.wiktionary.org/wiki/Wikizionario:Manuale_di_stile
        https://it.wiktionary.org/wiki/Aiuto:Come_iniziare_una_pagina -->

@@ -14,6 +14,10 @@
 
   <xsl:variable
       name="title" select="html/head/title/text()" as="xs:string"/>
+  <xsl:variable
+      name="page-id"
+      select="(html/head/meta[@property = 'mw:pageId']/@content, 0)[1]"
+      as="xs:integer"/>
 
   <!-- Entry layout: https://es.wiktionary.org/wiki/Wikcionario:Estructura
        Style guide: https://es.wiktionary.org/wiki/Wikcionario:Guía_de_estilo-->

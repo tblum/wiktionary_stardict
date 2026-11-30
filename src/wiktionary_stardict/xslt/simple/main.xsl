@@ -13,20 +13,17 @@
 
   <xsl:variable
       name="title" select="html/head/title/text()" as="xs:string"/>
+  <xsl:variable
+      name="page-id"
+      select="(html/head/meta[@property = 'mw:pageId']/@content, 0)[1]"
+      as="xs:integer"/>
 
   <!-- https://simple.wiktionary.org/wiki/Wiktionary:Entry_layout_explained -->
   <xsl:template match="/">
-    <xsl:choose>
-      <xsl:when test="not(starts-with($title, 'Appendix:') or $title = 'Main Page')">
-        <xsl:variable name="results" as="map(*)*">
-          <xsl:apply-templates select="html/body/section[h2]" mode="pos"/>
-        </xsl:variable>
-        <xsl:sequence select="array{$results}"/>
-      </xsl:when>
-      <xsl:otherwise>
-        <xsl:sequence select="array{()}"/>
-      </xsl:otherwise>
-    </xsl:choose>
+    <xsl:variable name="results" as="map(*)*">
+      <xsl:apply-templates select="html/body/section[h2]" mode="pos"/>
+    </xsl:variable>
+    <xsl:sequence select="array{$results}"/>
   </xsl:template>
 
   <!-- IPA key link -->

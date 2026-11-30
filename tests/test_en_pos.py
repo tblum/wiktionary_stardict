@@ -8,7 +8,10 @@ class EnPOSTestCase(XMLTestCase):
         self.assertTransformEqual(
             """<!DOCTYPE html>
 <html>
-<head><title>tee</title></head>
+<head>
+  <title>tee</title>
+  <meta property="mw:pageId" content="42339"/>
+</head>
 <body>
 <section data-mw-section-id="4" id="mwEQ"><h2 id="English">English</h2>
 
@@ -40,6 +43,7 @@ class EnPOSTestCase(XMLTestCase):
     </section>""",
                     "form_of_only": False,
                     "links": ["tees#English", "T#English"],
+                    "page_id": 42339,
                 },
             ],
         )

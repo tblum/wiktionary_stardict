@@ -61,10 +61,11 @@
 
     <xsl:sequence
         select="map{'lang': $language,
+                'page_id': $page-id,
                 'forms': array{$unique-forms},
                 'def': serialize($final-definition),
                 'images': array{$images},
-                'zim_pages': array{$flexion-links},
+                'conj_pages': array{$flexion-links},
                 'ids': array{myfn:get-pos-section-ids(.)},
                 'svg': array{myfn:get-svg-data($final-definition)},
                 'links': array{myfn:get-links($final-definition)}}"/>

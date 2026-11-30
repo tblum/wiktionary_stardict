@@ -13,23 +13,20 @@
   <xsl:include href="pos.xsl"/>
 
   <xsl:variable name="title" select="html/head/title/text()" as="xs:string"/>
+  <xsl:variable
+      name="page-id"
+      select="(html/head/meta[@property = 'mw:pageId']/@content, 0)[1]"
+      as="xs:integer"/>
 
   <!-- https://en.wiktionary.org/wiki/Wiktionary:Entry_layout
        https://en.wiktionary.org/wiki/Wiktionary:Style_guide -->
   <xsl:template match="/">
-    <xsl:choose>
-      <xsl:when test="not(ends-with($title, '/translations'))">
-        <xsl:variable name="results" as="map(*)*">
-          <xsl:apply-templates
-              select="html/body/section[normalize-space(h2[1]) = $allowed-languages]"
-              mode="language"/>
-        </xsl:variable>
-        <xsl:sequence select="array{$results}"/>
-      </xsl:when>
-      <xsl:otherwise>
-        <xsl:sequence select="array{()}"/>
-      </xsl:otherwise>
-    </xsl:choose>
+    <xsl:variable name="results" as="map(*)*">
+      <xsl:apply-templates
+          select="html/body/section[normalize-space(h2[1]) = $allowed-languages]"
+          mode="language"/>
+    </xsl:variable>
+    <xsl:sequence select="array{$results}"/>
   </xsl:template>
 
   <!-- Language section -->

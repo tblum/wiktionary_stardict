@@ -3,12 +3,11 @@ from sqlite3 import Connection
 from typing import TypedDict
 
 
-def download_image(res_path: Path, url: str, edition: str, zim, session, title: str):
+def download_image(res_path: Path, url: str, edition: str, session, title: str):
     import re
     import urllib.parse
 
     from .main import logger
-    from .zim import get_zim_asset
 
     filename = url.rsplit("/", maxsplit=1)[-1]
     if "?" in filename:
@@ -24,12 +23,6 @@ def download_image(res_path: Path, url: str, edition: str, zim, session, title: 
     file_path = res_path / filename
     fail_path = res_path / (filename + "_fail")
     if not (file_path.is_file() or fail_path.is_file()):
-        if zim is not None:
-            data = get_zim_asset(zim, filename)
-            if data is not None:
-                with open(file_path, "wb") as f:
-                    f.write(data)
-                return
         cache_path = Path(f"build/{edition}_images/{filename}")
         if cache_path.is_file():
             cache_path.copy(file_path)
@@ -76,9 +69,7 @@ class StarDictInfo(TypedDict):
     filesize: int
 
 
-def create_stardict(
-    edition: str, snapshot_date: str, zim_path: Path | None, lemma_lang: str
-) -> StarDictInfo:
+def create_stardict(edition: str, snapshot_date: str, lemma_lang: str) -> StarDictInfo:
     import shutil
     import sqlite3
     import tarfile
@@ -88,11 +79,7 @@ def create_stardict(
 
     from .edition import EDITIONS
     from .main import logger
-    from .zim import open_zim
 
-    zim = None
-    if zim_path is not None:
-        zim = open_zim(zim_path)
     lemma_code = name_to_code(lemma_lang, edition)
     folder_name = f"{lemma_code}-{edition}"
     out_path = Path("build") / folder_name
@@ -106,7 +93,7 @@ def create_stardict(
     with sqlite3.connect(db_path) as conn:
         logger.info(f"start creating {folder_name} dict and idx files")
         wordcount, idxfilesize, use_64_bits_offset = create_dict_idx_file(
-            out_path, conn, edition, zim
+            out_path, conn, edition
         )
         logger.info(
             f"{lemma_lang} {folder_name} dict and idx files created {wordcount=}"
@@ -122,6 +109,7 @@ def create_stardict(
             snapshot_date,
             64 if use_64_bits_offset else 32,
         )
+    conn.close()
     css_path = get_css_path(edition)
     if css_path.exists():
         css_path.copy(out_path / f"{folder_name}.css")
@@ -160,7 +148,7 @@ def convert_number(number: int, use_64_bits: bool = False) -> bytes:
 
 
 def create_dict_idx_file(
-    folder: Path, conn: Connection, edition: str, zim
+    folder: Path, conn: Connection, edition: str
 ) -> tuple[int, int, bool]:
     from idzip import IdzipFile
     from idzip.compressor import IdzipWriter
@@ -196,7 +184,7 @@ def create_dict_idx_file(
             offset += def_len
             wordcount += 1
             for image in images:
-                download_image(res_path, image, edition, zim, session, title)
+                download_image(res_path, image, edition, session, title)
 
     dict_path.rename(dict_path.with_suffix(".dict.dz"))
     if res_path.is_dir():
@@ -284,4 +272,3 @@ def archive_images(edition: str):
         tar_path.unlink(True)
         with tarfile.open(name=tar_path, mode="x:zst") as tar:
             tar.add(archive_folder, arcname=".")
-        shutil.rmtree(archive_folder)

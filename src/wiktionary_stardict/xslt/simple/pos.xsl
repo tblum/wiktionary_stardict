@@ -65,6 +65,7 @@
 
       <xsl:sequence
           select="map{'lang': 'English',
+                  'page_id': $page-id,
                   'forms': array{$unique-forms},
                   'def': serialize($final-definition),
                   'images': array{$images},

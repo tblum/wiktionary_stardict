@@ -48,25 +48,24 @@ def config_proc(proc):
     )
 
 
-def init_worker(xsl_path: str, zim_path: Path | None, zim_xsl_path: Path | None):
+def init_worker(xsl_path: str, zim_path: Path, conj_xsl_path: Path | None):
     import atexit
 
     from requests import Session
     from saxonche import PySaxonProcessor
 
-    from .zim import open_zim
+    from .snapshot import open_zim
 
-    global proc, executable, zim, zim_xsl_exec, svg_xsl_exec, session
+    global proc, executable, zim, conj_xsl_exec, svg_xsl_exec, session
     proc = PySaxonProcessor(license=False)
     config_proc(proc)
     xsltproc = proc.new_xslt30_processor()
     executable = xsltproc.compile_stylesheet(stylesheet_file=xsl_path)
-    if zim_path is not None:
+    zim = None
+    conj_xsl_exec = None
+    if conj_xsl_path is not None:
         zim = open_zim(zim_path)
-        zim_xsl_exec = xsltproc.compile_stylesheet(stylesheet_file=zim_xsl_path)
-    else:
-        zim = None
-        zim_xsl_exec = None
+        conj_xsl_exec = xsltproc.compile_stylesheet(stylesheet_file=conj_xsl_path)
     svg_xsl_exec = xsltproc.compile_stylesheet(
         stylesheet_file=get_xsl_path("", "svg.xsl")
     )
@@ -78,33 +77,33 @@ def exit_worker():
     session.close()
 
 
-def transform_worker(chunk_data) -> list[dict]:
+def transform_worker(page_data) -> list[dict]:
     import json
 
     from saxonche import PySaxonApiError
 
-    from .zim import get_zim_page
+    from .snapshot import get_zim_page
 
-    json_result = transform(chunk_data, proc, executable, svg_xsl_exec, session)
-    if zim is not None:
+    json_result = transform(page_data, proc, executable, svg_xsl_exec, session)
+    if conj_xsl_exec is not None:
         for data in json_result:
             extra_forms = []
-            for zim_page in data["zim_pages"]:
-                page_text = get_zim_page(zim, zim_page)
+            for conj_page in data["conj_pages"]:
+                page_text = get_zim_page(zim, conj_page)
                 if page_text != "":
                     try:
                         zim_doc = proc.parse_xml(xml_text=page_text)
-                        zim_result = zim_xsl_exec.transform_to_string(xdm_node=zim_doc)
+                        zim_result = conj_xsl_exec.transform_to_string(xdm_node=zim_doc)
                         extra_forms.extend(json.loads(zim_result))
                     except PySaxonApiError as err:
-                        logger.error(f'Error in page: "{zim_page}" {err}')
+                        logger.error(f'Error in page: "{conj_page}" {err}')
             extra_forms = [f.strip() for f in extra_forms if f.strip() != ""]
             data["forms"] = list(dict.fromkeys(data["forms"] + extra_forms))
 
     return json_result
 
 
-def transform(chunk_data, proc, executable, svg_xsl_exec, session) -> list[dict]:
+def transform(page_data, proc, executable, svg_xsl_exec, session) -> list[dict]:
     import json
 
     from saxonche import PySaxonApiError
@@ -112,9 +111,9 @@ def transform(chunk_data, proc, executable, svg_xsl_exec, session) -> list[dict]
     from .mathjax import tex2svg
     from .score import get_score_svg
 
-    page_name = chunk_data["name"]
+    page_name, page_html = page_data
     try:
-        document = proc.parse_xml(xml_text=chunk_data["html"])
+        document = proc.parse_xml(xml_text=page_html)
         result = executable.transform_to_string(xdm_node=document)
     except PySaxonApiError as err:
         logger.error(f'Error in page: "{page_name}" {err}')
@@ -125,7 +124,6 @@ def transform(chunk_data, proc, executable, svg_xsl_exec, session) -> list[dict]
         return []
     for data in json_result:
         data["page_name"] = page_name
-        data["id"] = chunk_data["id"]
         data["forms"] = list(
             dict.fromkeys(f.strip() for f in data["forms"] if f.strip() != "")
         )
@@ -151,24 +149,6 @@ def transform(chunk_data, proc, executable, svg_xsl_exec, session) -> list[dict]
     return json_result
 
 
-def iter_chunk_lines(page_names: set[str], f):
-    import json
-
-    dup_pages = 0
-    total_pages = 0
-    for line in f:
-        data = json.loads(line)
-        page_name = data["name"]
-        total_pages += 1
-        if page_name in page_names:
-            dup_pages += 1
-        else:
-            page_names.add(page_name)
-            yield data
-    if dup_pages > 0:
-        logger.info(f"{dup_pages} duplicated pages in {total_pages} pages")
-
-
 def update_db(edition: str, db_path: Path):
     import sqlite3
 
@@ -191,6 +171,7 @@ def update_db(edition: str, db_path: Path):
         delete_links(conn)
         insert_fragment_forms(conn)
         conn.execute("PRAGMA optimize")
+    conn.close()
 
 
 def init_mod_link_worker():
@@ -227,61 +208,50 @@ def build(args):
     from .edition import EDITIONS
     from .mathjax import shutdown_node, start_node
     from .redirect import download_redirect_db
-    from .snapshot import download_chunk, get_chunk_zst_path, get_snapshot_chunks
+    from .snapshot import (
+        download_snapshot_zim,
+        get_snapshot_date,
+        get_zim_path,
+        iter_zim_pages,
+        upload_hf_bucket,
+    )
     from .stardict import archive_images, create_stardict, download_last_release_images
-    from .zim import download_zim
 
     xsl_path = get_xsl_path(args.edition, "main.xsl")
     snapshot_identifier = f"{args.edition}wiktionary_namespace_0"
-    snapshot_date, chunk_num = get_snapshot_chunks(snapshot_identifier, args.page)
+    snapshot_date = get_snapshot_date(snapshot_identifier, args.page)
+    download_snapshot_zim(args.edition, args.page)
     conn_dict = {}
-    zim_path = None
-    zim_xsl_path = None
-    redirect_db_path = download_redirect_db(args.edition)
-    if "zim_xsl" in EDITIONS[args.edition]:
-        zim_path = download_zim(args.edition)
-        zim_xsl_path = get_xsl_path(args.edition, EDITIONS[args.edition]["zim_xsl"])
-
-    page_names = set()
+    conj_xsl_path = None
+    download_redirect_db(args.edition)
+    if "conj_xsl" in EDITIONS[args.edition]:
+        conj_xsl_path = get_xsl_path(args.edition, EDITIONS[args.edition]["conj_xsl"])
+    zim_path = get_zim_path(args.edition)
     node_process = start_node()
     with ProcessPoolExecutor(
-        initializer=init_worker, initargs=(xsl_path, zim_path, zim_xsl_path)
+        initializer=init_worker, initargs=(xsl_path, zim_path, conj_xsl_path)
     ) as executor:
-        for chunk_idx in range(chunk_num):
-            chunk_identifier = f"{snapshot_identifier}_chunk_{chunk_idx}"
-            chunk_zst_path = get_chunk_zst_path(chunk_identifier)
-            ndjson_path = chunk_zst_path.with_suffix(".ndjson")
-            if not ndjson_path.exists() or len(args.page) > 0:
-                download_chunk(
-                    args.edition, chunk_identifier, chunk_zst_path, args.page
-                )
-            logger.info(f"start chunk {chunk_identifier}")
-            with open(ndjson_path) as f:
-                for results in executor.map(
-                    transform_worker, iter_chunk_lines(page_names, f), chunksize=100
-                ):
-                    for data in results:
-                        if data["lang"] not in conn_dict:
-                            conn_dict[data["lang"]] = init_db(data["lang"])
-                        if len(data["forms"]) > 0:
-                            insert_data(
-                                conn_dict[data["lang"]],
-                                data["page_name"],
-                                data["id"],
-                                data["def"],
-                                data["forms"],
-                                data.get("form_of_only", False),
-                                data.get("form_of_targets", []),
-                                data["images"],
-                                data["ids"],
-                                data["links"],
-                            )
-            if len(args.page) == 0:
-                ndjson_path.unlink()
-            logger.info(f"chunk {chunk_identifier} done")
+        for results in executor.map(
+            transform_worker, iter_zim_pages(args.edition), chunksize=100
+        ):
+            for data in results:
+                if data["lang"] not in conn_dict:
+                    conn_dict[data["lang"]] = init_db(data["lang"])
+                if len(data["forms"]) > 0:
+                    insert_data(
+                        conn_dict[data["lang"]],
+                        data["page_name"],
+                        data["page_id"],
+                        data["def"],
+                        data["forms"],
+                        data.get("form_of_only", False),
+                        data.get("form_of_targets", []),
+                        data["images"],
+                        data["ids"],
+                        data["links"],
+                    )
 
     shutdown_node(node_process)
-    page_names.clear()
     for conn in conn_dict.values():
         conn.commit()
         conn.close()
@@ -299,6 +269,7 @@ def build(args):
                 ):
                     update_entry_links(conn, id, html)
                 conn.execute("PRAGMA optimize")
+            conn.close()
 
     if len(args.page) == 0:
         download_last_release_images(args.edition)
@@ -308,17 +279,15 @@ def build(args):
     ) as executor:
         dict_info = list(
             executor.map(
-                partial(create_stardict, args.edition, snapshot_date, zim_path),
+                partial(create_stardict, args.edition, snapshot_date),
                 conn_dict.keys(),
             )
         )
     with open(f"build/{args.edition}.json", "w") as f:
         json.dump(dict_info, f, ensure_ascii=False, separators=(",", ":"))
-    if len(args.page) == 0:
-        if zim_path is not None:
-            zim_path.unlink()
-        redirect_db_path.unlink()
     archive_images(args.edition)
+    if len(args.page) == 0:
+        upload_hf_bucket(args.edition, args.tag)
 
 
 def main():
@@ -331,6 +300,7 @@ def main():
     subparsers = parser.add_subparsers(required=True)
     build_parser = subparsers.add_parser("build")
     build_parser.add_argument("edition", choices=EDITIONS.keys())
+    build_parser.add_argument("tag")
     build_parser.add_argument("--page", action="append", default=[])
     build_parser.set_defaults(func=build)
     page_parser = subparsers.add_parser("page")

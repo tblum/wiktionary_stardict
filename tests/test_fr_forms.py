@@ -99,7 +99,7 @@ class FrFormsTestCase(XMLTestCase):
 <p><b>herrlich</b></p>
 <ol><li>gloss</li></ol>
 </section></section></body></html>""",
-            [{"zim_pages": ["Annexe:Déclinaison en allemand/herrlich"]}],
+            [{"conj_pages": ["Annexe:Déclinaison en allemand/herrlich"]}],
         )
 
     def test_ko_conj_link(self):
@@ -116,5 +116,5 @@ class FrFormsTestCase(XMLTestCase):
 <p><b>herrlich</b></p>
 <ol><li>gloss</li></ol>
 </section></section></body></html>""",
-            [{"zim_pages": ["Conjugaison:coréen/깨닫다"]}],
+            [{"conj_pages": ["Conjugaison:coréen/깨닫다"]}],
         )

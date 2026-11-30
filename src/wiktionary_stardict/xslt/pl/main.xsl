@@ -14,6 +14,10 @@
   <xsl:include href="pos.xsl"/>
 
   <xsl:variable name="title" select="html/head/title/text()" as="xs:string"/>
+  <xsl:variable
+      name="page-id"
+      select="(html/head/meta[@property = 'mw:pageId']/@content, 0)[1]"
+      as="xs:integer"/>
 
   <!-- https://pl.wiktionary.org/wiki/Wikisłownik:Zasady_tworzenia_haseł -->
   <xsl:template match="/">

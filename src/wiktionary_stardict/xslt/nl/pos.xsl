@@ -112,13 +112,14 @@
 
       <xsl:sequence
           select="map{'lang': $language,
+                  'page_id': $page-id,
                   'forms': array{$unique-forms},
                   'def': serialize($final-definition),
                   'images': array{$images},
                   'form_of_targets': array{if ($form-of-only) then
                     myfn:form-of-targets(ol/li[myfn:is-gloss-li(.)]) else ()},
                   'form_of_only': $form-of-only,
-                  'zim_pages': array{$vervoeging-links},
+                  'conj_pages': array{$vervoeging-links},
                   'svg': array{myfn:get-svg-data($final-definition)},
                   'ids': array{myfn:get-pos-section-ids(.)},
                   'links': array{myfn:get-links($final-definition)}}"/>

@@ -39,7 +39,7 @@ class FrPOSTestCase(XMLTestCase):
 <ul><li><span class="example"><q><bdi lang="fr" class="lang-fr"><i>Le temps court insensiblement.</i></bdi></q></span></li></ul></ol></li>
 </ol>
 </section>""",
-                    "zim_pages": ["Conjugaison:français/courir"],
+                    "conj_pages": ["Conjugaison:français/courir"],
                 },
             ],
         )

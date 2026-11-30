@@ -74,10 +74,11 @@
 
       <xsl:sequence
           select="map{'lang': $language,
+                  'page_id': $page-id,
                   'forms': array{$unique-forms},
                   'def': serialize($final-definition),
                   'images': array{$images},
-                  'zim_pages': array{$conj-links},
+                  'conj_pages': array{$conj-links},
                   'ids': array{myfn:fr-pos-section-ids(.)},
                   'form_of_targets': array{if ($form-of-only) then
                     myfn:form-of-targets(ol/li[myfn:is-gloss-li(.)]) else ()},

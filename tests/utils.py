@@ -46,11 +46,7 @@ class XMLTestCase(TestCase):
         from wiktionary_stardict.main import transform
 
         list_data = transform(
-            {"name": "test", "html": input_html, "id": 0},
-            self.proc,
-            self.executable,
-            self.svg_xsl_exec,
-            None,
+            ("test", input_html), self.proc, self.executable, self.svg_xsl_exec, None
         )
         for data in list_data:
             if "def" in data:
