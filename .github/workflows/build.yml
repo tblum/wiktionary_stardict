@@ -40,6 +40,7 @@ jobs:
           - 'it'
           - 'pt'
           - 'vi'
+	  - 'da'
     outputs:
       tag: ${{ steps.get-tag.outputs.tag }}
     permissions:

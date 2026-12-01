@@ -36,6 +36,7 @@ EDITIONS = {
         "ignore_prefixes": ("Liite:",),
     },
     "sv": {"lang": "Svenska", "wiki_name": "Wiktionary"},
+    "da": {"lang": "Dansk", "wiki_name": "Wiktionary"},
     "simple": {
         "lang": "Simple English",
         "wiki_name": "Wiktionary",
